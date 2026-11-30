@@ -11,7 +11,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo "Lists a git repository's submodules at a ref (default: HEAD) and prints the %global, Source and %submodule_setup lines for a spec, plus an update.rhai line to keep them updated."
     echo "$usage"
     echo "    --start <n>    number of the first submodule Source (default: 1)"
-    echo "    --no-licenses  don't check out the submodules to print their licenses with tavro, which is slow for big ones"
+    echo "    --no-licenses  don't fetch the submodules' license files to print their licenses with tavro"
     exit 0
 fi
 
@@ -63,17 +63,17 @@ if [[ ${#gitlinks[@]} -eq 0 ]]; then
     exit 0
 fi
 
-git -C "$tmpdir" show FETCH_HEAD:.gitmodules > "$tmpdir/gitmodules"
+git -C "$tmpdir" show FETCH_HEAD:.gitmodules > "$tmpdir/.gitmodules"
 
 submodule_url() {
     local path="$1" key
     while IFS= read -r -d '' key; do
         if [[ "${key#*$'\n'}" == "$path" ]]; then
             key="${key%%$'\n'*}"
-            git config -f "$tmpdir/gitmodules" "${key%.path}.url"
+            git config -f "$tmpdir/.gitmodules" "${key%.path}.url"
             return
         fi
-    done < <(git config -f "$tmpdir/gitmodules" -z --get-regexp '^submodule\..*\.path$')
+    done < <(git config -f "$tmpdir/.gitmodules" -z --get-regexp '^submodule\..*\.path$')
 }
 
 resolve_url() {
@@ -107,6 +107,7 @@ archive_url() {
 }
 
 globals=()
+shipped=()
 sources=()
 setups=()
 width=0
@@ -133,6 +134,7 @@ for gitlink in "${gitlinks[@]}"; do
     fi
     sources+=("Source$number: $archive")
     setups+=("%submodule_setup $path")
+    shipped+=("$path"$'\t'"$sub_url"$'\t'"$commit")
     number=$(( number + 1 ))
 done
 
@@ -149,21 +151,50 @@ echo "%prep"
 printf '%s\n' "${setups[@]}"
 echo
 
-if $licenses && ! command -v tavro > /dev/null; then
-    echo "Warning: tavro isn't installed, so the submodule licenses are left out" >&2
+if $licenses && ! tavro --help 2>&1 | grep -q -- --no-nested; then
+    echo "Warning: tavro isn't installed or is too old for --no-nested, so the submodule licenses are left out" >&2
     licenses=false
 fi
 
+fetch_license_files() {
+    local dir="$1" repo="$2" commit="$3"
+    mkdir -p "$dir"
+    git -C "$dir" init -q
+    git -C "$dir" remote add origin "$repo"
+    GIT_TERMINAL_PROMPT=0 git -C "$dir" fetch -q --depth 1 --filter=blob:none --no-tags origin "$commit" || return 1
+    git -C "$dir" sparse-checkout set --no-cone '/*' '!/*/' '/LICENSES/'
+    git -C "$dir" checkout -q FETCH_HEAD
+}
+
 if $licenses; then
-    git -C "$tmpdir" checkout -q FETCH_HEAD
-    if ! GIT_TERMINAL_PROMPT=0 git -C "$tmpdir" submodule update -q --init --recursive --depth 1; then
-        echo "Warning: some submodules couldn't be checked out, so their licenses are missing" >&2
-    fi
+    git -C "$tmpdir" read-tree FETCH_HEAD
+    git -C "$tmpdir" submodule init -q
+
+    pids=()
+    for submodule in "${shipped[@]}"; do
+        IFS=$'\t' read -r path sub_url commit <<< "$submodule"
+        fetch_license_files "$tmpdir/$path" "$sub_url" "$commit" &
+        pids+=($!)
+    done
+    for pid in "${pids[@]}"; do
+        if ! wait "$pid"; then
+            echo "Warning: some submodules couldn't be fetched, so their licenses are missing" >&2
+        fi
+    done
+
+    licenses_by_submodule=$(tavro --submodules --no-nested "$tmpdir" 2> "$tmpdir/.git/notes" || true)
+    preamble=$(tavro --submodules --no-nested --preamble --skip-unlicensed "$tmpdir" 2> /dev/null || true)
+    mapfile -t unlicensed < <(sed -n 's/^NOASSERTION: //p' <<< "$licenses_by_submodule")
+
     echo "# submodule licenses, from tavro"
     echo "# the submodules ship as Sources, so their licenses cover the source RPM too."
     echo "# if some submodules aren't built into the binary, make this SourceLicense: and list only the built ones in License:"
-    tavro --submodules "$tmpdir" | sed 's/^/# /'
-    echo "# License: <project license> AND $(tavro --submodules --preamble "$tmpdir" 2> /dev/null)"
+    sed 's/^/# /' "$tmpdir/.git/notes" - <<< "$licenses_by_submodule" | sed '/^# $/d'
+    preamble="<project license>${preamble:+ AND $preamble}"
+    if [[ ${#unlicensed[@]} -gt 0 ]]; then
+        preamble+=" AND <licenses of ${unlicensed[*]}>"
+    fi
+    echo "# License: $preamble"
     echo
 fi
 
