@@ -46,8 +46,7 @@ sudo mv </path/to/script_filename> /usr/local/bin/ && chmod -x /usr/local/bin/<s
 | backports.sh | Automatically merges backports for a given PR URL(s). Requires that you are authenticated with `gh` (GitHub CLI). You can also autodetect PRs to backport using `--user` and `--time`. More info can be found with `-h`. Use carefully. |  `backports [--help \| -h] [-y] [-w] [--exclude-branch=<branch>] <pr-url-1> [pr-url-2] ...` OR `backports [-y] [-w] -A --user=<user> --time=<duration>` |
 | satm-grepdel.fish | Batch delete all packages matching a certain exact pattern from a set of repos in Subatomic repo manager. Prints a list of packages to be deleted before confirming deletion, pass `--no-dry-run` to actually perform the deletion, or `--dry-run` to explicitly run in safe mode. | `satm-grepdel [--dry-run \| --no-dry-run] "<pattern>"` |
 | satm-rm-stdin.sh | Deletes packages piped in via `stdin` from a single Subatomic repo. An alternative to `satm-grepdel.fish`. | `cat packages-to-delete.txt \| satm-rm-stdin <repo>` OR `subatomic-cli pkg list <repo> \| grep "pattern-to-delete" \| satm-rm-stdin <repo>` OR `satm-rm-stdin  [--help \| -h]` |
-| sync-branches.sh | Creates a branch sync pull request for when automatic bumps are out of sync across branches, or multiple backports are failing, by cloning `terrapkg/packages` over HTTPS, for a given release branch. | `sync-branches [--help \| -h] <username> <branch> [-x]` |
-| sync-branches-ssh.sh | Same as `sync-branches.sh`, but clones and pushes over SSH instead of HTTPS. | `sync-branches-ssh [--help \| -h] <username> <branch> [-x]` |
+| sync-branches.sh | Creates a branch sync pull request for when automatic bumps are out of sync across branches, or multiple backports are failing, by cloning `terrapkg/packages` for a given release branch. Creates a config file at ~/.config/terra-scripts/sync-branches.conf where you can specify the clone method fo either HTTPS or SSH. | `sync-branches [--help \| -h] <username> <branch> [-x]` |
 | terra-subtree-build.sh | Builds every Anda project (package) in the current monorepo whose name matches a given pattern. Requires the `CONFIG` env var to be set. | `terra-subtree-build [--help \| -h] $0 <pattern>` |
 | terra_mass_rebuild.py | Prints a formatted list of every package to be pasted into the JSON build Terra workflow, for mass package rebuilds when making new branches/rebuilding frawhide. | `python3 terra_mass_rebuild.py [--help \| -h]` |
 | check-fedora-overlaps.py | Lists exact RPM name overlaps with Fedora Rawhide. Uses DNF5 (`dnf`) and `rpmspec` when available; outputs review candidates only and removes nothing. Versions, contents, and patches are not compared. | `python3 check-fedora-overlaps.py [--help \| -h] [--spec-root ../packages/anda] [--arch <arch>]` |
@@ -60,7 +59,7 @@ sudo mv </path/to/script_filename> /usr/local/bin/ && chmod -x /usr/local/bin/<s
 - `ldd-dnf.sh`, `changelog.sh`: june@fyralabs.com
 - `format-license.sh`, `getcommit.sh`, `backports.sh`: jonah@fyralabs.com
 - `panda.sh`: jade@fyralabs.com
-- `icedtea-fetch.sh`, `sync-branches.sh`, `sync-branches-ssh.sh`: roachy@fyralabs.com
+- `icedtea-fetch.sh`, `sync-branches.sh`: roachy@fyralabs.com
 - `satm-grepdel.fish`, `satm-rm-stdin.sh`, `terra-subtree-build.sh`: cappy@fyralabs.com
 - `terra-mass-rebuild.py`: mado@fyralabs.com
 - `check-fedora-overlaps.py`: cypress@fyralabs.com
@@ -68,7 +67,6 @@ sudo mv </path/to/script_filename> /usr/local/bin/ && chmod -x /usr/local/bin/<s
 The following scripts are originally from the [terra-scripts](https://github.com/terrapkg/terra-scripts) repository:
 
 - `sync-branches.sh`
-- `sync-branches-ssh.sh`
 - `satm-grepdel.fish`
 - `satm-rm-stdin`
 - `terra-subtree-build.sh`

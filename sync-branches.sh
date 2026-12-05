@@ -5,7 +5,7 @@
 
 # NOTE: Requires ripgrep
 
-SYNC_CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/terra-scripts/sync.conf"
+SYNC_CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/terra-scripts/sync-branches.conf"
 CONFIG_DIR="$(dirname $SYNC_CONFIG_FILE)"
 
 # Make the config file if it doesn't exist.
