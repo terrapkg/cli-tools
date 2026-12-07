@@ -43,7 +43,7 @@ if [[ ! -f "$spec" ]]; then
     exit 1
 fi
 
-for cmd in rpmbuild spectool cabal jq; do
+for cmd in rpmbuild spectool cabal jq dnf5; do
     if ! command -v "$cmd" > /dev/null; then
         echo "Error: $cmd isn't installed" >&2
         exit 1
@@ -52,6 +52,19 @@ done
 
 if [[ "$(rpm -E '%{?cabal_prep_online:yes}')" != yes ]]; then
     echo "Error: the cabal macros aren't installed, install anda-srpm-macros" >&2
+    exit 1
+fi
+
+# rpmbuild runs with --nodeps, but cabal still needs the real GHC to resolve the plan
+missing=()
+while read -r dep _; do
+    if ! rpm -q --whatprovides "$dep" > /dev/null 2>&1; then
+        missing+=("$dep")
+    fi
+done < <(rpmspec -q --buildrequires "$spec" 2>/dev/null | grep -E '^ghc[0-9.]+( |$)')
+
+if [[ ${#missing[@]} -gt 0 ]]; then
+    echo "Error: cabal needs ${missing[*]} to resolve the plan, install it with: sudo dnf5 install ${missing[*]}" >&2
     exit 1
 fi
 
@@ -67,6 +80,37 @@ if [[ ! -e "$topdir/SOURCES/cabal.project.freeze" ]]; then
     : > "$topdir/SOURCES/cabal.project.freeze"
 fi
 
+# cabal's solver checks pkg-config libraries, but installing every spec's BuildRequires makes updates way too slow.
+# so cabal gets a fake pkg-config that answers from the repo metadata instead, with the newest version of each .pc.
+# a library that's in the repos but not in BuildRequires can still end up in the plan. the real build fails on it then.
+mkdir -p "$topdir/bin"
+dnf5 -q repoquery --qf '%{provides}\n' --whatprovides 'pkgconfig(*)' 2> "$topdir/repoquery.log" |
+    sed -nE 's/^pkgconfig\(([^)]+)\)( = ([0-9]+:)?(.*))?$/\1 \4/p' |
+    sort -k1,1 -k2,2V |
+    awk '{ version[$1] = $2 } END { for (name in version) print name, version[name] }' > "$topdir/pkg-config.db"
+if [[ ! -s "$topdir/pkg-config.db" ]]; then
+    cat "$topdir/repoquery.log" >&2
+    echo "Error: couldn't read the pkg-config libraries from the repo metadata" >&2
+    exit 1
+fi
+
+cat > "$topdir/bin/pkg-config" << SHIM
+#!/usr/bin/env bash
+db='$topdir/pkg-config.db'
+case "\$1" in
+    --version) echo 2.3.0 ;;
+    --list-all) awk '{ print \$1, \$1 }' "\$db" ;;
+    --modversion)
+        shift
+        printf '%s\n' "\$@" |
+            awk 'NR == FNR { version[\$1] = \$2; next } !(\$1 in version) { exit 1 } { print version[\$1] }' "\$db" -
+        ;;
+    --variable) echo /usr/lib64/pkgconfig:/usr/share/pkgconfig ;;
+    *) echo "cabalfreeze's pkg-config only answers cabal's solver, not: \$*" >&2; exit 1 ;;
+esac
+SHIM
+chmod +x "$topdir/bin/pkg-config"
+
 echo "Downloading sources..." >&2
 if ! spectool -g -C "$topdir/SOURCES" "$spec_path" > "$topdir/spectool.log" 2>&1; then
     cat "$topdir/spectool.log" >&2
@@ -75,7 +119,7 @@ if ! spectool -g -C "$topdir/SOURCES" "$spec_path" > "$topdir/spectool.log" 2>&1
 fi
 
 echo "Running %prep against index-state $index_state..." >&2
-if ! rpmbuild -bp --nodeps \
+if ! PATH="$topdir/bin:$PATH" rpmbuild -bp --nodeps \
     --define "_topdir $topdir" \
     --define "_sourcedir $topdir/SOURCES" \
     --define "cabal_regenerate_freeze $index_state" \
