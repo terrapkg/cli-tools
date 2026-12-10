@@ -40,6 +40,7 @@ sudo mv </path/to/script_filename> /usr/local/bin/ && chmod -x /usr/local/bin/<s
 | panda.sh | Runs Anda builds in a container. Just pass Anda arguments after Panda. Switch container branch with `-b fxx` | `panda  [--help \| -h] <anda arguments>` |
 | cabalfreeze.sh | Generates the `cabal.project.freeze` for a Haskell spec that uses Terra's cabal macros, by running the spec's `%prep` with rpmbuild. Saves it next to the spec. Needs `cabal-install`, `ghc9.12`, `jq`, `rpmdevtools`, and `anda-srpm-macros`. | `cabalfreeze [--help \| -h] [--index-state <timestamp \| HEAD>] [path/to/package.spec]` |
 | icedtea-fetch.sh | Fetches [IcedTea](https://openjdk.org/projects/icedtea) archives for use in Java builds. Use `icedtea-fetch -h` to view all flags. | `icedtea-fetch  [--help \| -h] <icedtea-fetch flags>` |
+| templates.sh | Creates a directory with a curated .spec for a specified buildsystem, an anda.hcl, and an update.rhai within. Defaults to generic. | `templates [-b <buildsystem>] <anda/path/to/pkgname/> [-h \| --help]` |
 
 ### Scripts for Repository/Mass Package Maintainers
 
@@ -60,6 +61,7 @@ sudo mv </path/to/script_filename> /usr/local/bin/ && chmod -x /usr/local/bin/<s
 ### Attribution
 - `ldd-dnf.sh`, `changelog.sh`: june@fyralabs.com
 - `format-license.sh`, `getcommit.sh`, `backports.sh`: jonah@fyralabs.com
+- `templates.sh`: jonah@fyralabs.com and owen@fyralabs.com
 - `panda.sh`: jade@fyralabs.com
 - `icedtea-fetch.sh`, `sync-branches.sh`: roachy@fyralabs.com
 - `satm-grepdel.fish`, `satm-rm-stdin.sh`, `terra-subtree-build.sh`: cappy@fyralabs.com
