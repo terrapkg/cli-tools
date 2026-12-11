@@ -39,7 +39,7 @@ SYNCBRANCH="$NAME/chore/$SYNC"
 SYNCDIR="$WORKDIR/frawhide-sync"
 if [[ "${METHOD@U}" == "SSH" ]]; then
 CLONE="git clone --recurse-submodules -j$(nproc) git@github.com:terrapkg/packages.git -b $BRANCH $SYNC"
-elif [[ "${METHOD@U}" == "HTTPS" || "$METHOD" == "" ]]
+elif [[ "${METHOD@U}" == "HTTPS" || "$METHOD" == "" ]]; then
 CLONE="git clone --recurse-submodules -j$(nproc) https://github.com/terrapkg/packages.git -b $BRANCH $SYNC"
 else
 echo -e '\e[31mERROR:\e[0m Unrecognized clone method. Must be a value of "ssh", "https", or blank for HTTPS fallback.'
