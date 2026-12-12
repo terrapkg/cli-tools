@@ -218,6 +218,7 @@ esac
 echo "// update.rhai"
 echo "let tag = ${tag};"
 echo "rpm.version(tag);"
+echo ""
 echo 'if rpm.changed() {'
 echo "  rpm.submodules($lookup);"
 echo '}'
