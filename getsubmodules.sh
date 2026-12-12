@@ -200,10 +200,25 @@ fi
 
 repo="${url%.git}"
 case "$repo" in
-    https://github.com/*) lookup="gh_submodules(\"${repo#https://github.com/}\", tag)" ;;
-    https://gitlab.com/*) lookup="gitlab_submodules(\"${repo#https://gitlab.com/}\", tag)" ;;
-    https://codeberg.org/*) lookup="codeberg_submodules(\"${repo#https://codeberg.org/}\", tag)" ;;
-    *) lookup="git_submodules(\"$url\", tag)" ;;
+    https://github.com/*)
+    tag="gh(\"${repo#https://github.com/}\")"
+    lookup="gh_submodules(\"${repo#https://github.com/}\", tag)"
+    ;;
+    https://gitlab.com/*) 
+    tag="gitlab(\"${repo#https://gitlab.com/}\")"
+    lookup="gitlab_submodules(\"${repo#https://gitlab.com/}\", tag)" ;;
+    https://codeberg.org/*) 
+    tag="codeberg(\"${repo#https://codeberg.org/}\")"
+    lookup="codeberg_submodules(\"${repo#https://codeberg.org/}\", tag)" ;;
+    *) 
+    tag="git_tag(\"$url\")"
+    lookup="git_submodules(\"$url\", tag)" 
+    ;;
 esac
 echo "// update.rhai"
-echo "rpm.submodules($lookup);"
+echo "let tag = ${tag};"
+echo "rpm.version(tag);"
+echo ""
+echo 'if rpm.changed() {'
+echo "  rpm.submodules($lookup);"
+echo '}'
