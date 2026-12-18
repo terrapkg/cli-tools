@@ -205,7 +205,7 @@ case "$repo" in
     lookup="gh_submodules(\"${repo#https://github.com/}\", tag)"
     ;;
     https://gitlab.com/*) 
-    tag="gitlab(\"${repo#https://gitlab.com/}\")"
+    tag="gitlab(\"<Project ID>")"
     lookup="gitlab_submodules(\"${repo#https://gitlab.com/}\", tag)" ;;
     https://codeberg.org/*) 
     tag="codeberg(\"${repo#https://codeberg.org/}\")"
