@@ -215,10 +215,10 @@ case "$repo" in
     lookup="git_submodules(\"$url\", tag)" 
     ;;
 esac
-echo "// update.rhai"
-echo "let tag = ${tag};"
-echo "rpm.version(tag);"
-echo ""
-echo 'if rpm.changed() {'
-echo "  rpm.submodules($lookup);"
-echo '}'
+echo "// update.rhai
+let tag = ${tag};
+rpm.version(tag);
+
+if rpm.changed() {
+  rpm.submodules($lookup);
+}"
