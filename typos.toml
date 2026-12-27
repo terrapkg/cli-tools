@@ -1,2 +1,2 @@
 [default]
-extend-ignore-re = [".*(\$pn).*",]
+extend-ignore-re = [".*(\\$pn).*",]
