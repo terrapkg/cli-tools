@@ -8,7 +8,7 @@ set -euo pipefail
 usage="Usage:    getsubmodules [--help | -h] [--start <source number>] [--no-licenses] <git repo url> [ref]"
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    echo "Lists a git repository's submodules at a ref (default: HEAD) and prints the %global, Source and %submodule_setup lines for a spec, plus an update.rhai line to keep them updated."
+    echo "Lists a git repository's submodules at a ref (default: HEAD) and prints the %global, Source and %submodule_setup lines for a spec, plus an update.rhai file to keep them updated."
     echo "$usage"
     echo "    --start <n>    number of the first submodule Source (default: 1)"
     echo "    --no-licenses  don't fetch the submodules' license files to print their licenses with tavro"
@@ -200,10 +200,25 @@ fi
 
 repo="${url%.git}"
 case "$repo" in
-    https://github.com/*) lookup="gh_submodules(\"${repo#https://github.com/}\", tag)" ;;
-    https://gitlab.com/*) lookup="gitlab_submodules(\"${repo#https://gitlab.com/}\", tag)" ;;
-    https://codeberg.org/*) lookup="codeberg_submodules(\"${repo#https://codeberg.org/}\", tag)" ;;
-    *) lookup="git_submodules(\"$url\", tag)" ;;
+    https://github.com/*)
+    tag="gh(\"${repo#https://github.com/}\")"
+    lookup="gh_submodules(\"${repo#https://github.com/}\", tag)"
+    ;;
+    https://gitlab.com/*) 
+    tag="gitlab(\"<Project ID>\")"
+    lookup="gitlab_submodules(\"${repo#https://gitlab.com/}\", tag)" ;;
+    https://codeberg.org/*) 
+    tag="codeberg(\"${repo#https://codeberg.org/}\")"
+    lookup="codeberg_submodules(\"${repo#https://codeberg.org/}\", tag)" ;;
+    *) 
+    tag="git_tag(\"$url\")"
+    lookup="git_submodules(\"$url\", tag)" 
+    ;;
 esac
-echo "// update.rhai"
-echo "rpm.submodules($lookup);"
+echo "// update.rhai
+let tag = ${tag};
+rpm.version(tag);
+
+if rpm.changed() {
+  rpm.submodules($lookup);
+}"
