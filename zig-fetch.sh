@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-if [ -z "$ZIG_VERSION" ];
+if [ -z "$ZIG_VERSION" ]; then
   echo -e '\033[0;31mERROR:\033[0m You MUST define the version with the environment variable ZIG_VERSION!'
   exit 1
 fi
